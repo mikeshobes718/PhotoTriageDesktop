@@ -1,6 +1,6 @@
 {
   "name": "phototriage-desktop",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "PhotoTriage as a macOS desktop app: Electron shell around the local Express server and AI sidecar",
   "main": "main.js",
@@ -36,6 +36,8 @@
       "album-add-queue.js",
       "app-prefs.js",
       "jobs-store.js",
+      "secrets-store.js",
+      "settings-keys.js",
       "public/**/*",
       "package.json",
       "node_modules/**/*"
