@@ -1,0 +1,54 @@
+{
+  "name": "phototriage-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PhotoTriage as a macOS desktop app: Electron shell around the local Express server and AI sidecar",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "server": "node server.js",
+    "ai": "node ai-server.js",
+    "build": "electron-builder --mac",
+    "dist": "electron-builder --mac dmg zip"
+  },
+  "dependencies": {
+    "crypto": "^1.0.1",
+    "dotenv": "^16.4.0",
+    "express": "^4.21.0",
+    "sharp": "^0.33.0"
+  },
+  "devDependencies": {
+    "electron": "^37.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.phototriage.desktop",
+    "productName": "PhotoTriage",
+    "asar": false,
+    "files": [
+      "main.js",
+      "env-loader.js",
+      "server.js",
+      "ai-server.js",
+      "google-offload.js",
+      "openrouter-assist.js",
+      "album-add-queue.js",
+      "app-prefs.js",
+      "jobs-store.js",
+      "public/**/*",
+      "package.json",
+      "node_modules/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "category": "public.app-category.photography",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "identity": null
+    }
+  }
+}

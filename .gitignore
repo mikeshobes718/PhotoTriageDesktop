@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+
+# Secrets: never commit any of these
+.env
+.env.*
+!.env.example
+Keys/
+secrets.json
+google-photos.json
+*.pem
+*.key
+*.p12
+*.cer
+*.mobileprovision
+provisionprofile/
+certificates/
+.notarize*
+
+# App data and caches (per-user, machine-specific)
+.data/
+data/
+userData/
+*.log
+results*.json
+offload-jobs.json
+phash*.json
+history.jsonl
+
+# Build output (Electron packagers)
+dist/
+out/
+release/
+
+# Packaged apps
+*.app/
+
+# Test / coverage
+coverage/
+.nyc_output/
+.eslintcache
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Photos libraries are user data, never source
+*.photoslibrary/
