@@ -9,7 +9,8 @@
     "server": "node server.js",
     "ai": "node ai-server.js",
     "build": "electron-builder --mac",
-    "dist": "electron-builder --mac dmg zip"
+    "dist": "electron-builder --mac dmg zip",
+    "build:mas": "electron-builder --mac mas"
   },
   "dependencies": {
     "crypto": "^1.0.1",
@@ -48,7 +49,19 @@
         "dmg",
         "zip"
       ],
-      "identity": null
+      "identity": null,
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSAppleEventsUsageDescription": "PhotoTriage creates albums and adds matching photos in your Photos library."
+      }
+    },
+    "mas": {
+      "category": "public.app-category.photography",
+      "entitlements": "build/entitlements.mas.plist",
+      "entitlementsInherit": "build/entitlements.mas.inherit.plist",
+      "provisioningProfile": "build/phototriage-mas.provisionprofile"
     }
   }
 }

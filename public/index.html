@@ -367,6 +367,23 @@
   .settings-card .hint { font-size:12px; color:var(--text-muted); line-height:1.45; margin-bottom:14px; }
   .settings-row { display:flex; gap:12px; flex-wrap:wrap; }
   .settings-save { font-size:12px; color:var(--success); min-height:16px; margin-top:10px; }
+  .setup-banner { background:var(--accent-glow); border:1px solid var(--accent); border-radius:var(--radius-md); padding:18px; }
+  .setup-banner h3 { font-size:15px; font-weight:600; margin-bottom:6px; display:flex; align-items:center; gap:8px; }
+  .setup-banner p { font-size:13px; color:var(--text); line-height:1.5; margin:0; }
+  .key-status { font-size:12px; min-height:16px; margin-top:8px; line-height:1.45; color:var(--text-muted); }
+  .key-status.ok { color:var(--success); }
+  .key-status.err { color:var(--danger); }
+  .key-input input { padding-right:44px; }
+  .key-eye { position:absolute; right:6px; width:30px; height:30px; border:none; border-radius:6px; background:transparent; color:var(--text-muted); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:16px; }
+  .key-eye:hover { background:var(--surface-hover); color:var(--text); }
+  .key-actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+  .key-actions .btn { height:36px; padding:0 16px; font-size:13px; }
+  .key-link { color:var(--accent); text-decoration:none; font-weight:600; }
+  .key-link:hover { text-decoration:underline; }
+  .key-checks { margin:8px 0 0; padding:0; list-style:none; font-size:12px; line-height:1.6; color:var(--text-muted); }
+  .key-checks li.ok { color:var(--success); }
+  .key-checks li.err { color:var(--danger); }
+  .redirect-uri { font-family:ui-monospace, monospace; font-size:11px; background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:6px 8px; margin-top:8px; word-break:break-all; color:var(--text-muted); }
 
   /* ── Modal ── */
   .modal-overlay { position:fixed; inset:0; background:var(--modal-overlay); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; z-index:200; }
@@ -814,6 +831,56 @@
       <p>These are the starting values on Rules, Duplicates, and Offload. Change them here once, instead of retyping every run.</p>
     </div>
     <div class="settings-grid">
+      <div class="setup-banner" id="setupBanner" style="display:none;">
+        <h3><i class="ri-key-2-line"></i> One setup step before your first scan</h3>
+        <p>PhotoTriage classifies your photos with AI models through OpenRouter, and it uses a key that belongs to you, so the scans bill to your own account and nobody else's. Paste a key below once and the app remembers it on this Mac. <a class="key-link" href="https://openrouter.ai/keys" target="_blank" rel="noopener">Get a key at openrouter.ai/keys</a></p>
+      </div>
+      <div class="settings-card">
+        <h3>OpenRouter API key</h3>
+        <p class="hint">Pays for the AI calls when you scan. Stored only on this Mac, never sent anywhere except OpenRouter itself. <a class="key-link" href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a></p>
+        <div class="field">
+          <label>API key</label>
+          <div class="input-group key-input">
+            <i class="ri-key-2-line"></i>
+            <input type="password" id="setOpenrouterKey" placeholder="sk-or-..." autocomplete="off" spellcheck="false">
+            <button type="button" class="key-eye" id="openrouterKeyEye" aria-label="Show key" onclick="toggleKeyVisibility('setOpenrouterKey','openrouterKeyEye')"><i class="ri-eye-line"></i></button>
+          </div>
+        </div>
+        <div class="key-status" id="openrouterKeyStatus"></div>
+        <div class="key-actions">
+          <button type="button" class="btn btn-primary" onclick="saveOpenrouterKey()">Save key</button>
+          <button type="button" class="btn btn-ghost" id="openrouterTestBtn" onclick="testOpenrouterKey()">Test connection</button>
+        </div>
+        <div class="key-status" id="openrouterTestResult"></div>
+      </div>
+      <div class="settings-card">
+        <h3>Google Photos sign-in</h3>
+        <p class="hint">Used by Offload to copy photos into your Google Photos library. You need your own OAuth client from Google Cloud Console; both values stay on this Mac.</p>
+        <div class="settings-row">
+          <div class="field">
+            <label>Client ID</label>
+            <div class="input-group">
+              <i class="ri-google-fill"></i>
+              <input type="text" id="setGoogleClientId" placeholder="....apps.googleusercontent.com" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
+          <div class="field">
+            <label>Client Secret</label>
+            <div class="input-group key-input">
+              <i class="ri-lock-line"></i>
+              <input type="password" id="setGoogleClientSecret" placeholder="GOCSPX-..." autocomplete="off" spellcheck="false">
+              <button type="button" class="key-eye" id="googleSecretEye" aria-label="Show secret" onclick="toggleKeyVisibility('setGoogleClientSecret','googleSecretEye')"><i class="ri-eye-line"></i></button>
+            </div>
+          </div>
+        </div>
+        <div class="key-status" id="googleKeyStatus"></div>
+        <div class="key-actions">
+          <button type="button" class="btn btn-primary" onclick="saveGoogleKeys()">Save Google keys</button>
+          <button type="button" class="btn btn-ghost" id="googleTestBtn" onclick="testGoogleKeys()">Check Google setup</button>
+        </div>
+        <ul class="key-checks" id="googleTestResult"></ul>
+        <div class="redirect-uri" id="googleRedirectUri" style="display:none;"></div>
+      </div>
       <div class="settings-card">
         <h3>Rules scan</h3>
         <p class="hint">Placeholder examples look like instagram, receipts, screenshots. Leave the field empty if you want a blank box each time.</p>
@@ -1354,6 +1421,164 @@ function flushSettingsSave() {
 }
 window.addEventListener('pagehide', flushSettingsSave);
 window.addEventListener('beforeunload', flushSettingsSave);
+
+function toggleKeyVisibility(inputId, btnId) {
+  const input = document.getElementById(inputId);
+  const btn = document.getElementById(btnId);
+  if (!input || !btn) return;
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.setAttribute('aria-label', show ? 'Hide key' : 'Show key');
+  btn.innerHTML = show ? '<i class="ri-eye-off-line"></i>' : '<i class="ri-eye-line"></i>';
+}
+
+function keyStatusLine(st) {
+  if (!st || !st.configured) return 'Not configured.';
+  let line = 'Configured (ends ...' + st.last4 + ')';
+  if (st.source === 'environment') line += ', from the environment';
+  return line;
+}
+
+function renderKeysStatus(k) {
+  const banner = document.getElementById('setupBanner');
+  if (banner) banner.style.display = k.openrouter && k.openrouter.configured ? 'none' : '';
+  const orStatus = document.getElementById('openrouterKeyStatus');
+  if (orStatus) {
+    orStatus.textContent = keyStatusLine(k.openrouter);
+    orStatus.classList.toggle('ok', !!(k.openrouter && k.openrouter.configured));
+  }
+  const gStatus = document.getElementById('googleKeyStatus');
+  if (gStatus) {
+    const parts = ['Client ID: ' + keyStatusLine(k.googleClientId), 'Client Secret: ' + keyStatusLine(k.googleClientSecret)];
+    parts.push(k.googleConnected ? 'Google Photos is connected.' : 'Google Photos is not connected yet. Connect it from the Offload tab.');
+    gStatus.textContent = parts.join(' ');
+    gStatus.classList.toggle('ok', !!(k.googleClientId && k.googleClientId.configured && k.googleClientSecret && k.googleClientSecret.configured));
+  }
+  const uri = document.getElementById('googleRedirectUri');
+  if (uri && k.redirectUri) {
+    uri.style.display = '';
+    uri.textContent = 'Redirect URI to register in Google Cloud Console: ' + k.redirectUri;
+  }
+}
+
+async function loadKeysStatus() {
+  try {
+    const k = await fetch('/api/settings/keys').then((r) => r.json());
+    renderKeysStatus(k);
+  } catch (e) {}
+}
+
+async function saveKeys(patch, noteId) {
+  const note = document.getElementById(noteId);
+  try {
+    const res = await fetch('/api/settings/keys', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    const k = await res.json();
+    if (!res.ok) {
+      if (note) { note.textContent = k.error || 'Could not save.'; note.classList.add('err'); note.classList.remove('ok'); }
+      return null;
+    }
+    renderKeysStatus(k);
+    return k;
+  } catch (e) {
+    if (note) { note.textContent = 'Could not save.'; note.classList.add('err'); note.classList.remove('ok'); }
+    return null;
+  }
+}
+
+async function saveOpenrouterKey() {
+  const input = document.getElementById('setOpenrouterKey');
+  const value = (input.value || '').trim();
+  const note = document.getElementById('openrouterTestResult');
+  if (!value) {
+    if (note) { note.textContent = 'Paste a key first, then save.'; note.classList.add('err'); note.classList.remove('ok'); }
+    return;
+  }
+  const k = await saveKeys({ openrouterApiKey: value }, 'openrouterTestResult');
+  if (k) {
+    input.value = '';
+    if (note) { note.textContent = 'Saved.'; note.classList.add('ok'); note.classList.remove('err'); }
+    setTimeout(() => { if (note.textContent === 'Saved.') note.textContent = ''; }, 1600);
+  }
+}
+
+async function saveGoogleKeys() {
+  const idInput = document.getElementById('setGoogleClientId');
+  const secretInput = document.getElementById('setGoogleClientSecret');
+  const patch = {};
+  if ((idInput.value || '').trim()) patch.googleClientId = idInput.value.trim();
+  if ((secretInput.value || '').trim()) patch.googleClientSecret = secretInput.value.trim();
+  const note = document.getElementById('googleKeyStatus');
+  if (!Object.keys(patch).length) {
+    if (note) { note.textContent = 'Paste a Client ID or Client Secret first, then save.'; note.classList.add('err'); note.classList.remove('ok'); }
+    return;
+  }
+  const k = await saveKeys(patch, 'googleKeyStatus');
+  if (k) {
+    idInput.value = '';
+    secretInput.value = '';
+    if (note) { note.textContent = 'Saved. ' + note.textContent; note.classList.remove('err'); }
+  }
+}
+
+async function testOpenrouterKey() {
+  const btn = document.getElementById('openrouterTestBtn');
+  const note = document.getElementById('openrouterTestResult');
+  const value = (document.getElementById('setOpenrouterKey').value || '').trim();
+  if (btn) btn.disabled = true;
+  if (note) { note.textContent = 'Testing...'; note.classList.remove('ok', 'err'); }
+  try {
+    const res = await fetch('/api/settings/keys/test/openrouter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(value ? { openrouterApiKey: value } : {}),
+    });
+    const r = await res.json();
+    if (note) {
+      note.textContent = r.message || (r.ok ? 'Key works.' : 'Test failed.');
+      note.classList.toggle('ok', !!r.ok);
+      note.classList.toggle('err', !r.ok);
+    }
+  } catch (e) {
+    if (note) { note.textContent = 'Could not reach the app server.'; note.classList.add('err'); note.classList.remove('ok'); }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function testGoogleKeys() {
+  const btn = document.getElementById('googleTestBtn');
+  const list = document.getElementById('googleTestResult');
+  const id = (document.getElementById('setGoogleClientId').value || '').trim();
+  const secret = (document.getElementById('setGoogleClientSecret').value || '').trim();
+  if (btn) btn.disabled = true;
+  if (list) list.innerHTML = '<li>Checking...</li>';
+  try {
+    const res = await fetch('/api/settings/keys/test/google', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(id || secret ? { googleClientId: id, googleClientSecret: secret } : {}),
+    });
+    const r = await res.json();
+    if (list) {
+      const checks = r.checks || [{ ok: !!r.ok, message: r.message || (r.ok ? 'Looks good.' : 'Check failed.') }];
+      list.innerHTML = '';
+      checks.forEach((c) => {
+        const li = document.createElement('li');
+        li.textContent = c.message;
+        li.className = c.ok ? 'ok' : 'err';
+        list.appendChild(li);
+      });
+    }
+  } catch (e) {
+    if (list) list.innerHTML = '<li class="err">Could not reach the app server.</li>';
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
 
 function setHistoryFilter(kind) {
   historyFilter = kind;
@@ -1927,6 +2152,7 @@ async function loadPrefs() {
 }
 
 loadPrefs();
+loadKeysStatus();
 discoverJobs();
 
 function modeKind(mode) {

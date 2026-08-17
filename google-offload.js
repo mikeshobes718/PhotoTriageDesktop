@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const secrets = require("./secrets-store");
 const { execFileSync } = require("child_process");
 const sharp = require("sharp");
 
@@ -90,8 +91,8 @@ module.exports = function attachGoogleOffload(ctx) {
   }
 
   function clientCreds() {
-    const id = process.env.GOOGLE_CLIENT_ID || "";
-    const secret = process.env.GOOGLE_CLIENT_SECRET || "";
+    const id = secrets.get("GOOGLE_CLIENT_ID");
+    const secret = secrets.get("GOOGLE_CLIENT_SECRET");
     return { id, secret };
   }
 
@@ -563,7 +564,7 @@ module.exports = function attachGoogleOffload(ctx) {
   app.get("/api/offload/google/connect", (req, res) => {
     const { id, secret } = clientCreds();
     if (!id || !secret) {
-      return res.status(500).json({ error: "GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET missing in Keys/.env" });
+      return res.status(500).json({ error: "Google Client ID and Client Secret are not set. Open Settings and add them first." });
     }
     const state = crypto.randomBytes(16).toString("hex");
     oauthStates.set(state, Date.now());

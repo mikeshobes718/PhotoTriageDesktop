@@ -1,2 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Hardened Runtime entitlements for Developer ID distribution (sandbox OFF).
+         The app sandbox stays off because three core features cannot run inside it:
+         1. Reading ~/Pictures/Photos Library.photoslibrary/database/Photos.sqlite
+            via the sqlite3 CLI needs Full Disk Access. Sandboxed apps cannot use
+            FDA, and App Review rejects apps that require it.
+         2. Driving Photos.app with osascript means spawning a system binary
+            outside the bundle, which the sandbox denies (process-exec). The
+            temporary-exception entitlement for Apple Events is flagged by App
+            Review as temporary, exactly as its name says.
+         3. Moving rejected originals to ~/.Trash is direct file access outside
+            every sandbox-permitted location.
+         Developer ID + notarization is the path that keeps these working. -->
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <true/>
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+</dict>
+</plist>

@@ -8,6 +8,7 @@ const { execSync, execFile, execFileSync } = require("child_process");
 const { createAlbumAddQueue, createSerialAlbumWriter } = require("./album-add-queue");
 const { createPrefs } = require("./app-prefs");
 const { createJobStore } = require("./jobs-store");
+const secrets = require("./secrets-store");
 
 require("./env-loader").load();
 
@@ -975,10 +976,10 @@ app.get("/api/classify-stream", async (req, res) => {
   const imageDetailRaw = req.query.imageDetail || p.imageDetail;
   const imageDetail = IMAGE_DETAIL[imageDetailRaw] !== undefined ? imageDetailRaw : DEFAULT_IMAGE_DETAIL;
   const reuseDuplicates = req.query.reuseDuplicates !== "0" && req.query.reuseDuplicates !== "false" && p.reuseDuplicates !== false;
-  const apiKey = process.env.OPENROUTER_API_KEY;
+  const apiKey = secrets.get("OPENROUTER_API_KEY");
 
   if (!apiKey) {
-    res.status(500).json({ error: "OPENROUTER_API_KEY not set" });
+    res.status(500).json({ error: "No OpenRouter API key yet. Open Settings and add your key first." });
     return;
   }
 
@@ -1810,8 +1811,8 @@ app.post("/api/photos/album", async (req, res) => {
 app.post("/api/classify", async (req, res) => {
   const { items, rules, modelId: rawModelId } = req.body;
   const modelId = resolveModelId(rawModelId);
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) return res.status(500).json({ error: "OPENROUTER_API_KEY not set" });
+  const apiKey = secrets.get("OPENROUTER_API_KEY");
+  if (!apiKey) return res.status(500).json({ error: "No OpenRouter API key yet. Open Settings and add your key first." });
 
   const rpHash = rulePackHash(rules || "");
   const allResults = loadResults();
@@ -2157,6 +2158,7 @@ app.get("/api/albums", (req, res) => {
 });
 
 require("./openrouter-assist").register(app);
+require("./settings-keys").register(app);
 
 const offloadApi = require("./google-offload")({
   app,
@@ -2176,7 +2178,7 @@ if (offloadApi && typeof offloadApi.healIncompleteOffloads === "function") {
 // ── Start ────────────────────────────────────────────────────────
 app.listen(PORT, () => {
   console.log(`PhotoTriage running at http://localhost:${PORT}`);
-  console.log(`API key loaded: ${process.env.OPENROUTER_API_KEY ? "Yes" : "NO — check your .env"}`);
+  console.log(`API key loaded: ${secrets.get("OPENROUTER_API_KEY") ? "Yes" : "NO. Open Settings in the app to add one"}`);
   const hasDB = fs.existsSync(PHOTOS_DB);
   console.log(`Photos library: ${hasDB ? "Found" : "Not found"}`);
 });

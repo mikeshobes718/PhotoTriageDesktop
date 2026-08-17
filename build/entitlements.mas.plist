@@ -1,2 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Mac App Store sandbox profile. WARNING: with app-sandbox true the
+         Photos.app integration (sqlite reads, osascript album writes, Trash
+         moves) stops working. Folder scan, AI triage, and Google Photos
+         offload keep working. This file exists so a MAS build can be produced
+         and evaluated; see docs/07-app-store.md before shipping it. -->
+    <key>com.apple.security.app-sandbox</key>
+    <true/>
+    <!-- The Express server binds 127.0.0.1 on an ephemeral port; listening on
+         any socket inside the sandbox needs the server entitlement. -->
+    <key>com.apple.security.network.server</key>
+    <true/>
+    <!-- Outbound HTTPS to OpenRouter and Google. -->
+    <key>com.apple.security.network.client</key>
+    <true/>
+    <!-- Folder-scan mode: read/write only what the user picks in the open panel. -->
+    <key>com.apple.security.files.user-selected.read-write</key>
+    <true/>
+    <!-- Apple Events to Photos.app, subject to the user's TCC prompt
+         (NSAppleEventsUsageDescription). The osascript CLI itself is still
+         blocked by the sandbox, so album features need an in-process Apple
+         Events bridge before MAS is viable. -->
+    <key>com.apple.security.automation.apple-events</key>
+    <true/>
+</dict>
+</plist>

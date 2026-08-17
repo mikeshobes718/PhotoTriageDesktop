@@ -1,5 +1,6 @@
 const path = require("path");
 require("./env-loader").load();
+const secrets = require("./secrets-store");
 const { createPrefs } = require("./app-prefs");
 
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
@@ -114,7 +115,7 @@ function visionHint(hasImage) {
 }
 
 function hasKey() {
-  return !!process.env.OPENROUTER_API_KEY;
+  return !!secrets.get("OPENROUTER_API_KEY");
 }
 
 function compactContext(value, depth) {
@@ -175,9 +176,9 @@ function isVisionUnsupported(data) {
 }
 
 async function openRouterChatOnce(messages, opts, model) {
-  const apiKey = process.env.OPENROUTER_API_KEY;
+  const apiKey = secrets.get("OPENROUTER_API_KEY");
   if (!apiKey) {
-    const err = new Error("OPENROUTER_API_KEY not set");
+    const err = new Error("No OpenRouter API key yet. Open Settings and add your key first.");
     err.status = 500;
     throw err;
   }

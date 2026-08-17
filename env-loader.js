@@ -1,26 +1,28 @@
 // Resolves the secrets file without ever requiring one to exist.
 // Priority order (dotenv never overrides a var that is already set):
-//   1. PHOTOTRIAGE_ENV_FILE (the Electron shell points this at userData/.env)
+//   1. the per-user store (PHOTOTRIAGE_ENV_FILE under the desktop shell,
+//      otherwise a .env inside the data dir)
 //   2. a .env sitting beside the app (dev checkout)
-//   3. Mike's personal Keys/.env, read at runtime only if it already exists
-//      on this Mac. Its contents are never copied into this repo.
+// Mike's legacy Keys/.env is not read here. secrets-store imports it once,
+// on first run only, into the per-user store.
 const fs = require("fs");
 const path = require("path");
+const secrets = require("./secrets-store");
 
 function load() {
   const candidates = [
-    process.env.PHOTOTRIAGE_ENV_FILE,
+    secrets.storeFile(),
     path.join(__dirname, ".env"),
-    "/Users/mike/Documents/Keys/.env",
-  ].filter(Boolean);
+  ];
   let loaded = null;
   for (const file of candidates) {
     try {
-      if (!fs.existsSync(file)) continue;
+      if (!file || !fs.existsSync(file)) continue;
       require("dotenv").config({ path: file });
       if (!loaded) loaded = file;
     } catch {}
   }
+  try { secrets.importLegacyIfNeeded(); } catch {}
   return loaded;
 }
 

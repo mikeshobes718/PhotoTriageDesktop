@@ -35,7 +35,7 @@ function listen(host) {
   server.listen(PORT, host, () => {
     if (host === "127.0.0.1") {
       console.log("PhotoTriage AI sidecar at http://127.0.0.1:" + PORT);
-      console.log("API key loaded: " + (process.env.OPENROUTER_API_KEY ? "Yes" : "NO. Check Keys/.env"));
+      console.log("API key loaded: " + (process.env.OPENROUTER_API_KEY ? "Yes" : "NO. Open Settings in the app to add one"));
     }
   });
   return server;

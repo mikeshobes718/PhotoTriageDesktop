@@ -13,6 +13,7 @@ google-photos.json
 *.p12
 *.cer
 *.mobileprovision
+*.provisionprofile
 provisionprofile/
 certificates/
 .notarize*
