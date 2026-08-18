@@ -199,7 +199,11 @@ function albumExistsLive(albumName) {
   const escapedName = albumName.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
   try {
     const out = execFileSync("osascript", ["-l", "JavaScript", "-e",
-      `var P=Application("Photos");P.launch();P.albums.name().indexOf("${escapedName}")>=0;`], { timeout: 30000 });
+      `var P=Application("Photos");P.launch();
+var wanted="${escapedName}".trim().toLowerCase();
+function nameHit(spec){var ns=[];try{ns=spec.name();}catch(e){}for(var i=0;i<ns.length;i++){if(ns[i]!=null&&String(ns[i]).trim().toLowerCase()===wanted)return true;}return false;}
+function walk(fs){for(var i=0;i<fs.length;i++){try{if(nameHit(fs[i].albums))return true;}catch(e){}try{if(walk(fs[i].folders()))return true;}catch(e){}}return false;}
+nameHit(P.albums)||walk(P.folders());`], { timeout: 30000 });
     return out.toString().trim() === "true";
   } catch {
     return true; // on error assume it exists (keeps the conservative skip set)
@@ -276,18 +280,64 @@ function buildAlbumScript(albumName, uuids) {
   // if that throws, fall back to per-item add inside this same process so we
   // do not pay another Photos.app launch. Still one writer: the Node queue
   // never overlaps osascripts.
+  //
+  // Find-or-create must never spawn a duplicate album: match the name
+  // trimmed and case-insensitively, search folders too (the top-level
+  // albums query can miss nested albums), reuse the fullest match when
+  // several albums share the name, and retry the lookup before creating —
+  // Photos can take a moment to surface an album a previous batch just made.
   return `
 var Photos = Application("Photos");
 Photos.launch();
-var allNames = Photos.albums.name();
-var idx = allNames.indexOf("${escapedName}");
-var album;
-if (idx >= 0) {
-  album = Photos.albums[idx];
-} else {
+var target = "${escapedName}";
+function normName(n) {
+  return (n == null ? "" : String(n)).trim().toLowerCase();
+}
+var wanted = normName(target);
+function findAlbums() {
+  var found = [];
+  var names = [];
+  try { names = Photos.albums.name(); } catch (e) {}
+  for (var i = 0; i < names.length; i++) {
+    if (normName(names[i]) === wanted) {
+      try { found.push(Photos.albums[i]); } catch (e) {}
+    }
+  }
+  function walkFolders(folders) {
+    for (var i = 0; i < folders.length; i++) {
+      var folder = folders[i];
+      var subNames = [];
+      try { subNames = folder.albums.name(); } catch (e) {}
+      for (var j = 0; j < subNames.length; j++) {
+        if (normName(subNames[j]) === wanted) {
+          try { found.push(folder.albums[j]); } catch (e) {}
+        }
+      }
+      try { walkFolders(folder.folders()); } catch (e) {}
+    }
+  }
+  try { walkFolders(Photos.folders()); } catch (e) {}
+  return found;
+}
+var album = null;
+for (var attempt = 0; attempt < 3 && !album; attempt++) {
+  var matches = findAlbums();
+  if (matches.length) {
+    album = matches[0];
+    var most = -1;
+    for (var k = 0; k < matches.length; k++) {
+      var count = 0;
+      try { count = matches[k].mediaItems.length; } catch (e) {}
+      if (count > most) { most = count; album = matches[k]; }
+    }
+  } else if (attempt < 2) {
+    delay(1);
+  }
+}
+if (!album) {
   album = Photos.make({new: "album"});
   delay(1);
-  album.name = "${escapedName}";
+  album.name = target;
 }
 var ids = [${uuidList}];
 var items = [];
