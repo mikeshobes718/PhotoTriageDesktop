@@ -55,6 +55,8 @@
     --actionbar-shadow: 0 -4px 24px rgba(0,0,0,0.08);
     --scan-gradient: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
     --live-dot: #22c55e;
+    --lsb-green-a: #059669; --lsb-green-b: #34d399;
+    --lsb-h: 30px;
   }
   [data-theme="dark"] {
     --bg: #09090b; --surface: #18181b; --surface-hover: #27272a;
@@ -76,6 +78,8 @@
     --actionbar-shadow: 0 -4px 24px rgba(0,0,0,0.5);
     --scan-gradient: linear-gradient(135deg, #8b5cf6 0%, #c084fc 100%);
     --live-dot: #4ade80;
+    --lsb-green-a: #10b981; --lsb-green-b: #4ade80;
+    --lsb-h: 30px;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -184,6 +188,42 @@
   .scan-stats .s-cached { color:var(--success); }
   .scan-stats .s-skip { color:var(--text-muted); }
   .scan-stats .s-err { color:var(--warning); }
+
+  /* ── Live status bar (fixed top) ── */
+  .live-top-wrap { position:fixed; top:0; left:0; right:0; z-index:150; display:none; }
+  body.livebar-on .live-top-wrap { display:block; }
+  body.livebar-on { padding-top:var(--lsb-h); }
+  body.livebar-on header { top:var(--lsb-h); }
+  body.livebar-on .tabs-container { top:calc(65px + var(--lsb-h)); }
+  body.livebar-on.livebar-banner { padding-top:calc(var(--lsb-h) + 34px); }
+  body.livebar-on.livebar-banner header { top:calc(var(--lsb-h) + 34px); }
+  body.livebar-on.livebar-banner .tabs-container { top:calc(65px + var(--lsb-h) + 34px); }
+  .lsb-track { height:4px; background:var(--surface-hover); }
+  .lsb-fill { height:100%; width:0%; border-radius:0 2px 2px 0; background-image:linear-gradient(90deg, var(--lsb-green-a), var(--lsb-green-b)); transition:width 0.3s ease; }
+  .live-top-wrap.lsb-active .lsb-fill { background-image:linear-gradient(90deg, var(--lsb-green-a), var(--lsb-green-b)), repeating-linear-gradient(45deg, rgba(255,255,255,0.25) 0 8px, transparent 8px 16px); background-size:100% 100%, 23px 100%; animation:lsb-stripes 0.9s linear infinite; }
+  @keyframes lsb-stripes { to { background-position:0 0, 23px 0; } }
+  .lsb-strip { display:flex; align-items:center; gap:8px; height:26px; padding:0 14px; font-size:12px; color:var(--text-muted); background:var(--header-bg); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border-bottom:1px solid var(--border); white-space:nowrap; overflow:hidden; }
+  .lsb-dot { width:7px; height:7px; border-radius:50%; background:var(--live-dot); animation:pulse 1.5s infinite; flex-shrink:0; }
+  .lsb-dot.stale { background:var(--warning); animation:none; }
+  .lsb-phase { font-weight:600; color:var(--text); }
+  .lsb-count { font-weight:600; color:var(--text); font-variant-numeric:tabular-nums; }
+  .lsb-pct { font-weight:700; color:var(--lsb-green-a); font-variant-numeric:tabular-nums; }
+  .lsb-sep { color:var(--border); font-weight:300; }
+  .lsb-rate, .lsb-eta { font-variant-numeric:tabular-nums; }
+  .lsb-cost { margin-left:auto; font-weight:600; color:var(--text); font-variant-numeric:tabular-nums; overflow:hidden; text-overflow:ellipsis; }
+  .lsb-banner { display:flex; align-items:center; gap:8px; height:34px; padding:0 14px; font-size:12px; color:#92400e; background:#fef3c7; border-bottom:1px solid rgba(217,119,6,0.35); }
+  [data-theme="dark"] .lsb-banner { color:#fbbf24; background:rgba(245,158,11,0.12); }
+  .lsb-banner i { font-size:14px; flex-shrink:0; }
+  .lsb-banner span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .lsb-banner button { flex-shrink:0; font-family:inherit; font-size:12px; font-weight:600; cursor:pointer; border-radius:6px; }
+  .lsb-banner-reload { height:24px; padding:0 10px; border:1px solid rgba(217,119,6,0.5); background:transparent; color:inherit; }
+  .lsb-banner-reload:hover { background:rgba(217,119,6,0.12); }
+  .lsb-banner-x { width:24px; height:24px; border:none; background:transparent; color:inherit; display:flex; align-items:center; justify-content:center; font-size:14px; }
+  .lsb-banner-x:hover { background:rgba(217,119,6,0.12); }
+  @media (prefers-reduced-motion: reduce) {
+    .live-top-wrap.lsb-active .lsb-fill { animation:none; }
+    .lsb-dot { animation:none; }
+  }
 
   /* ── Grid ── */
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px; padding:24px 28px; }
@@ -495,6 +535,28 @@
 </style>
 </head>
 <body role="application">
+
+<div class="live-top-wrap" id="liveTopWrap">
+  <div class="lsb-track"><div class="lsb-fill" id="lsbFill"></div></div>
+  <div class="lsb-strip">
+    <span class="lsb-dot" id="lsbDot"></span>
+    <span class="lsb-phase" id="lsbPhase">Scanning</span>
+    <span class="lsb-count" id="lsbCount"></span>
+    <span class="lsb-sep">·</span>
+    <span class="lsb-pct" id="lsbPct"></span>
+    <span class="lsb-sep">·</span>
+    <span class="lsb-rate" id="lsbRate"></span>
+    <span class="lsb-sep">·</span>
+    <span class="lsb-eta" id="lsbEta"></span>
+    <span class="lsb-cost" id="lsbCost"></span>
+  </div>
+  <div class="lsb-banner" id="lsbBanner" style="display:none;">
+    <i class="ri-refresh-line"></i>
+    <span>Live updates paused. Press Cmd+R (or reload) to catch up. The scan keeps running either way.</span>
+    <button type="button" class="lsb-banner-reload" onclick="location.reload()">Reload</button>
+    <button type="button" class="lsb-banner-x" onclick="dismissStaleBanner()" aria-label="Dismiss"><i class="ri-close-line"></i></button>
+  </div>
+</div>
 
 <header>
   <button type="button" class="logo" id="btnHome" onclick="goHome()" aria-label="PhotoTriage home"><i class="ri-camera-lens-fill" aria-hidden="true"></i> PhotoTriage</button>
@@ -2154,6 +2216,7 @@ async function loadPrefs() {
 loadPrefs();
 loadKeysStatus();
 discoverJobs();
+setInterval(checkLiveStaleness, 2000);
 
 function modeKind(mode) {
   if (mode === 'duplicates') return 'duplicates';
@@ -2303,6 +2366,7 @@ function setKindBusy(kind, busy) {
   }
   refreshScanButton();
   paintOtherJobs();
+  noteLiveBarBusy(kind, busy);
 }
 function closeKindEvt(kind) {
   const slot = liveUI[kind];
@@ -2560,6 +2624,7 @@ function attachLiveJob(job) {
   es.onmessage = (ev) => {
     let d;
     try { d = JSON.parse(ev.data); } catch (e) { return; }
+    noteLiveStreamEvent(kind);
     d = mergeJobEvent(kind, d);
     if (d.jobId) liveUI[kind].jobId = d.jobId;
     if (d.startedAt) liveUI[kind].startedAt = d.startedAt;
@@ -2738,6 +2803,155 @@ function noteJobBeat(kind, d) {
   const beat = (d && (d.heartbeatAt || d.at)) || Date.now();
   slot.lastBeat = beat;
   if (d && d.startedAt) slot.startedAt = d.startedAt;
+}
+
+// ── Live status bar (fixed top) ──
+// Driven by the same stream/poll events that feed the progress view. Stream
+// arrivals are timestamped separately so a dead connection can be told apart
+// from a healthy one: every job kind heartbeats ~every 2s, so 15s of silence
+// while a job is busy means the live view is stale.
+const LSB_STALE_MS = 15000;
+const LSB_PAINT_MS = 250;
+const liveBar = {
+  lastEventAt: { rules: 0, duplicates: 0, offload: 0 },
+  latest: { rules: null, duplicates: null, offload: null },
+  paintTimer: null,
+  hideTimer: null,
+  bannerDismissed: false,
+  lastPct: 0,
+  dotStale: false,
+  bannerOn: false,
+};
+
+function noteLiveStreamEvent(kind) {
+  if (!liveBar.lastEventAt[kind] && !kindBusy(kind)) return;
+  liveBar.lastEventAt[kind] = Date.now();
+  if (liveBar.dotStale || liveBar.bannerOn) setLiveStale(false, false);
+}
+
+function noteLiveBarBusy(kind, busy) {
+  if (busy) {
+    clearTimeout(liveBar.hideTimer);
+    liveBar.lastEventAt[kind] = Date.now();
+    updateLiveStatusBar(kind, (liveUI[kind] && liveUI[kind].last) || {});
+    return;
+  }
+  if (anyJobRunning()) { updateLiveStatusBar(kind, (liveUI[kind] && liveUI[kind].last) || {}); return; }
+  if (liveBar.lastPct >= 100) {
+    clearTimeout(liveBar.hideTimer);
+    liveBar.hideTimer = setTimeout(() => {
+      liveBar.hideTimer = null;
+      if (!anyJobRunning()) hideLiveStatusBar();
+    }, 1200);
+  } else {
+    hideLiveStatusBar();
+  }
+}
+
+function liveBarPhaseLabel(kind, d) {
+  if (kind === 'offload') {
+    try {
+      const copy = offloadPhaseCopy(d);
+      if (copy && copy.title) return copy.title;
+    } catch (e) {}
+    return 'Offload';
+  }
+  if (kind === 'duplicates') {
+    return isAlbumAddPhase(d, jobAlbumName(d, 'duplicates')) ? 'Adding to album' : 'Hashing duplicates';
+  }
+  if (d.phase === 'album_add') return 'Adding matches to album';
+  if (d.phase === 'downloading' || (d.downloading || 0) > 0) return 'Downloading from iCloud';
+  return 'Scanning';
+}
+
+function updateLiveStatusBar(kind, d) {
+  if (!d || !liveUI[kind]) return;
+  liveBar.latest[kind] = d;
+  if (liveBar.paintTimer) return;
+  liveBar.paintTimer = setTimeout(() => {
+    liveBar.paintTimer = null;
+    paintLiveStatusBar();
+  }, LSB_PAINT_MS);
+}
+
+function paintLiveStatusBar() {
+  if (!anyJobRunning() && !liveBar.hideTimer) { hideLiveStatusBar(); return; }
+  let kind = progressHomeKind();
+  if (!kind || !kindBusy(kind)) {
+    kind = ['rules', 'duplicates', 'offload'].find((k) => kindBusy(k)) || kind;
+  }
+  const d = (kind && (liveBar.latest[kind] || (liveUI[kind] && liveUI[kind].last))) || null;
+  if (!kind || !d) { hideLiveStatusBar(); return; }
+
+  const isOffload = kind === 'offload';
+  const done = isOffload ? (Number(d.uploaded) || 0) : (Number(d.processed) || 0);
+  const total = Number(d.total) || 0;
+  const pct = total ? Math.max(0, Math.min(100, Math.round(done / total * 100))) : 0;
+  liveBar.lastPct = pct;
+  const rate = (liveUI[kind] && liveUI[kind].instRate) || 0;
+  const remaining = Math.max(0, total - done);
+  const etaMs = rate > 0 && remaining > 0 ? (remaining / rate) * 1000 : 0;
+
+  let costText = '';
+  if (kind === 'rules') {
+    const cpp = estimateCostPerPhoto(getModelPricing());
+    const toClassify = total - (d.albumSkipped || 0) - (d.skipped || 0) - (d.cacheHits || 0);
+    const est = Math.max(toClassify, apiCallCount) * cpp;
+    costText = 'Cost so far: ' + formatCost(apiCallCount * cpp) + ' · Est. total: ' + formatCost(est);
+  }
+
+  document.getElementById('lsbPhase').textContent = liveBarPhaseLabel(kind, d);
+  document.getElementById('lsbCount').textContent = total ? done.toLocaleString() + ' of ' + total.toLocaleString() : 'Starting';
+  document.getElementById('lsbPct').textContent = pct + '%';
+  document.getElementById('lsbRate').textContent = rate.toFixed(1) + '/sec';
+  document.getElementById('lsbEta').textContent = 'ETA ' + (etaMs ? formatTime(etaMs) : (remaining === 0 && total ? '0s' : 'calculating'));
+  document.getElementById('lsbCost').textContent = costText;
+  document.getElementById('lsbFill').style.width = pct + '%';
+  document.getElementById('liveTopWrap').classList.toggle('lsb-active', pct < 100);
+  document.body.classList.add('livebar-on');
+}
+
+function hideLiveStatusBar() {
+  if (liveBar.paintTimer) { clearTimeout(liveBar.paintTimer); liveBar.paintTimer = null; }
+  if (liveBar.hideTimer) { clearTimeout(liveBar.hideTimer); liveBar.hideTimer = null; }
+  liveBar.latest.rules = liveBar.latest.duplicates = liveBar.latest.offload = null;
+  liveBar.lastPct = 0;
+  document.body.classList.remove('livebar-on', 'livebar-banner');
+  const banner = document.getElementById('lsbBanner');
+  if (banner) banner.style.display = 'none';
+}
+
+function setLiveStale(stale, reconnecting) {
+  const dotStale = !!(stale || reconnecting);
+  const bannerOn = !!(stale && !liveBar.bannerDismissed);
+  if (liveBar.dotStale === dotStale && liveBar.bannerOn === bannerOn) return;
+  liveBar.dotStale = dotStale;
+  liveBar.bannerOn = bannerOn;
+  const dot = document.getElementById('lsbDot');
+  if (dot) dot.classList.toggle('stale', dotStale);
+  const banner = document.getElementById('lsbBanner');
+  if (banner) banner.style.display = bannerOn ? '' : 'none';
+  document.body.classList.toggle('livebar-banner', bannerOn);
+}
+
+function checkLiveStaleness() {
+  if (!anyJobRunning()) { setLiveStale(false, false); return; }
+  const now = Date.now();
+  let stale = false, reconnecting = false;
+  for (const kind of ['rules', 'duplicates', 'offload']) {
+    if (!kindBusy(kind)) continue;
+    if (liveUI[kind] && liveUI[kind].reconnecting) reconnecting = true;
+    if (now - (liveBar.lastEventAt[kind] || 0) > LSB_STALE_MS) stale = true;
+  }
+  setLiveStale(stale, reconnecting);
+}
+
+function dismissStaleBanner() {
+  liveBar.bannerDismissed = true;
+  liveBar.bannerOn = false;
+  const banner = document.getElementById('lsbBanner');
+  if (banner) banner.style.display = 'none';
+  document.body.classList.remove('livebar-banner');
 }
 
 function noteCountPace(kind, count) {
@@ -3012,6 +3226,8 @@ function setClassifyRing(pct) {
 function updateProgressStats(d, albumName) {
   albumName = albumName || jobAlbumName(d, 'rules');
   if ((d.processed === undefined && d.total == null) || (!d.total && d.processed == null)) return;
+  if (typeof d.paidCalls === 'number') apiCallCount = d.paidCalls;
+  updateLiveStatusBar('rules', d);
 
   const albumAdd = isAlbumAddPhase(d, albumName);
   const elapsed = jobElapsedMs(d, scanStartTime);
@@ -3765,6 +3981,7 @@ function offloadPhaseCopy(d) {
 
 function paintOffloadProgress(d) {
   d = d || {};
+  updateLiveStatusBar('offload', d);
   const uploaded = d.uploaded || 0;
   const total = d.total || 0;
   const pct = total ? Math.min(100, Math.round(uploaded / total * 100)) : 0;
@@ -3923,6 +4140,7 @@ async function startOffload(opts) {
   liveUI.offload.evt = es;
   es.onmessage = (ev) => {
     let d; try { d = JSON.parse(ev.data); } catch { return; }
+    noteLiveStreamEvent('offload');
     noteJobId('offload', d);
     liveUI.offload.last = d;
     liveUI.offload.reconnecting = false;
@@ -4456,6 +4674,7 @@ async function startPhotosScan(opts) {
 
   es.onmessage = (e) => {
     if (!kindBusy('rules')) return;
+    noteLiveStreamEvent('rules');
     let d = JSON.parse(e.data);
     d = mergeJobEvent('rules', d);
     noteJobId('rules', d);
@@ -4487,17 +4706,16 @@ async function startPhotosScan(opts) {
     }
 
     if (d.type === 'result') {
-      apiCallCount++;
+      if (typeof d.paidCalls === 'number') apiCallCount = d.paidCalls;
+      else apiCallCount++;
       d.route = normRoute(d);
       allResults.push(d);
       appendCard(d);
-      updateCounts();
     }
     if (d.type === 'cached') {
       d.route = normRoute(d);
       allResults.push(d);
       appendCard(d);
-      updateCounts();
     }
 
     if (d.type === 'album_add') {
@@ -4633,6 +4851,7 @@ async function startDuplicatesScan(opts) {
 
   es.onmessage = (e) => {
     if (!kindBusy('duplicates')) return;
+    noteLiveStreamEvent('duplicates');
     let d = JSON.parse(e.data);
     d = mergeJobEvent('duplicates', d);
     noteJobId('duplicates', d);
@@ -4655,7 +4874,6 @@ async function startDuplicatesScan(opts) {
       d.route = 'match';
       allResults.push(d);
       appendCard(d);
-      updateCounts();
       return;
     }
 
@@ -4718,6 +4936,7 @@ async function startDuplicatesScan(opts) {
 
 function updateDupeProgress(d) {
   if (d.processed === undefined || !d.total) return;
+  updateLiveStatusBar('duplicates', d);
   const albumName = jobAlbumName(d, 'duplicates');
   const albumAdd = isAlbumAddPhase(d, albumName);
   const elapsed = jobElapsedMs(d, scanStartTime);
@@ -4860,11 +5079,40 @@ function switchTab(tab) {
 }
 
 // ── Append card (streaming) ──
+// Result events can arrive dozens per second. Appending each one synchronously
+// makes the per-event DOM and count work grow with the grid until the renderer
+// falls behind the stream and the whole UI freezes, so cards are buffered and
+// flushed in batches. While a job runs the live feed is capped; renderGrid
+// rebuilds the full list from allResults when the scan ends.
+const FEED_FLUSH_MS = 250;
+const LIVE_FEED_CAP = 300;
+let pendingCards = [];
+let feedFlushTimer = null;
+
 function appendCard(r) {
   document.getElementById('emptyState').style.display = 'none';
+  pendingCards.push(r);
+  if (!feedFlushTimer) feedFlushTimer = setTimeout(flushPendingCards, FEED_FLUSH_MS);
+}
+
+function flushPendingCards() {
+  if (feedFlushTimer) { clearTimeout(feedFlushTimer); feedFlushTimer = null; }
+  if (!pendingCards.length) return;
+  const batch = pendingCards;
+  pendingCards = [];
   const grid = document.getElementById('grid');
-  if (currentTab !== 'all' && r.route !== currentTab) return;
-  grid.insertAdjacentHTML('beforeend', cardHTML(r));
+  const html = [];
+  for (const r of batch) {
+    if (currentTab !== 'all' && r.route !== currentTab) continue;
+    html.push(cardHTML(r));
+  }
+  if (html.length) {
+    grid.insertAdjacentHTML('beforeend', html.join(''));
+    if (anyJobRunning()) {
+      const over = grid.children.length - LIVE_FEED_CAP;
+      for (let i = 0; i < over; i++) grid.removeChild(grid.firstElementChild);
+    }
+  }
   updateCounts();
 }
 
@@ -4900,6 +5148,8 @@ function cardHTML(r) {
 
 // ── Full grid render ──
 function renderGrid() {
+  if (feedFlushTimer) { clearTimeout(feedFlushTimer); feedFlushTimer = null; }
+  pendingCards = [];
   const grid = document.getElementById('grid');
   const empty = document.getElementById('emptyState');
   const filtered = currentTab === 'all' ? allResults : allResults.filter(r => r.route === currentTab);
