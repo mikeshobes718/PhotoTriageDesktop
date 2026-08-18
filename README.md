@@ -8,6 +8,11 @@ keeps working untouched; the two can run side by side.
 Mac first. Other platforms can come later: the Electron shell is platform
 agnostic, only the Photos.app integration itself is Mac only.
 
+## Privacy
+
+Mac App Store Lite privacy policy:
+https://mikeshobes718.github.io/PhotoTriageDesktop/privacy.html
+
 ## Download
 
 Prebuilt unsigned macOS builds (`.dmg` and `.zip`, Apple Silicon) are attached
