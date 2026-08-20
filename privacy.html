@@ -30,82 +30,69 @@
   <p class="meta">
     Mac app, bundle ID <code>com.phototriage.desktop</code>.<br>
     Developer: Mike Shobes.<br>
-    Last updated: 18 August 2026.
+    Last updated: 20 August 2026.
   </p>
 
   <p>
     This is the Mac App Store Lite build of the app. It is sandboxed.
-    That means macOS limits what the app can see. It can only use folders
-    and files you pick in the system file picker, plus the network when
-    you run a scan.
+    macOS limits what the app can see. It can only use folders and files
+    you pick in the system file picker.
   </p>
 
   <h2>The short version</h2>
   <p>
     I do not have an account system. I do not run a backend that collects
     your photos. I do not sell data. I do not show ads. I do not put
-    analytics or crash reporters in this app.
+    analytics or crash reporters in this app. This edition does not
+    include cloud AI and does not ask you for API keys.
   </p>
   <p>
-    You paste your own API keys. Those keys stay on your Mac. When you
-    start an AI scan, the app sends a smaller copy of each photo being
-    checked (plus the rules you typed) to the AI provider you configured.
-    That is usually OpenRouter. OpenRouter then talks to the model you
-    picked, which may be a Google model or another model on their list.
+    You choose a folder of pictures on this Mac. The app shows those
+    pictures on screen so you can review them. Photos stay on your Mac.
+    The app does not upload your library to me or to an AI provider.
   </p>
 
   <h2>What stays on your Mac</h2>
   <ul>
-    <li>Your OpenRouter key, and any Google client ID or secret you paste.</li>
-    <li>App settings, scan history, and cached AI answers, in the app’s
-      Application Support folder.</li>
-    <li>The photos themselves. The Lite build does not copy your library
+    <li>App settings and any local history, in the app Application Support folder.</li>
+    <li>The photos themselves. This Lite build does not copy your library
       to my servers, because I do not have servers for your photos.</li>
   </ul>
-  <p>
-    Keys are written only on this Mac (a local file the OS already
-    protects). The app never emails them to me and never uploads them
-    to a Mike Shobes server.
-  </p>
 
   <h2>What the app can show</h2>
   <p>
     The app can display your own photos on screen so you can triage them.
-    In Lite, that is the folder you choose. It does not get automatic
-    access to your whole Photos library. The sandbox blocks that.
+    In Lite, that is the folder you choose. Example: a folder of vacation
+    photos. It does not get automatic access to your whole Photos library
+    or your Apple Music library. If you pick Home, macOS may ask about
+    those libraries because Home can contain them. The app only reads
+    image files you selected.
   </p>
 
-  <h2>What leaves your Mac (only when you ask)</h2>
+  <h2>What leaves your Mac</h2>
   <p>
-    <strong>AI scans.</strong> You start these. The app shrinks the photo
-    to a JPEG (about 768 pixels on the long side) and sends that image
-    plus your written rules to the provider in your Settings, over HTTPS.
-    If you chose OpenRouter, the call goes to OpenRouter. If the model
-    you picked is hosted by someone else (for example Google Gemini
-    through OpenRouter), that provider sees the same request so it can
-    answer. I do not sit in the middle.
+    This App Store edition does not send photos, keys, or scan data to
+    OpenRouter, Google, or any other cloud AI service. There is no
+    in-app purchase for API credits, and there is no place to paste an
+    API key.
   </p>
   <p>
-    <strong>Key test button.</strong> Settings can ping the provider you
-    configured, using your key, to check that the key works.
+    The window talks to a local server that the app starts on this Mac
+    (localhost). That traffic does not leave the computer.
   </p>
+
+  <h2>Full version (not this listing)</h2>
   <p>
-    <strong>Google.</strong> You can store your own Google OAuth client
-    values on the Mac. This Lite build does not upload to Google Photos.
-    That is a full-version feature. If you later use a build that does
-    offload, photos you choose to copy would go to Google using your
-    account, not mine.
-  </p>
-  <p>
-    Those companies then follow their own privacy policies:
-    <a href="https://openrouter.ai/privacy">OpenRouter</a>
-    and
-    <a href="https://policies.google.com/privacy">Google</a>.
+    Cloud AI, user-supplied API keys, Photos.app automation, duplicate
+    finding, and Google Photos offload belong to the separate full
+    PhotoTriage app, which is a direct download outside the Mac App
+    Store. That build has its own privacy notes. This policy is only
+    for the App Store Lite edition.
   </p>
 
   <h2>What I do not do</h2>
   <ul>
-    <li>I do not sell, rent, or trade your photos, keys, or history.</li>
+    <li>I do not sell, rent, or trade your photos or history.</li>
     <li>I do not build advertising profiles.</li>
     <li>I do not require you to create an account with me.</li>
     <li>I do not ship a hidden analytics SDK.</li>
@@ -113,17 +100,15 @@
 
   <h2>Kids</h2>
   <p>
-    This is a photo triage tool for people who already have API keys.
-    It is not aimed at children. Do not use it to send photos of kids
-    to an AI provider unless you are okay with that provider seeing them.
+    This is a photo review tool. It is not aimed at children.
   </p>
 
   <h2>If you want it gone</h2>
   <p>
     Quit the app. Delete the app. Then delete its data folder under
-    Library / Application Support if you want the local keys and history
-    gone too. That is all on your Mac. There is nothing for me to erase
-    on my side, because I never received a copy.
+    Library / Application Support if you want local history gone too.
+    That is all on your Mac. There is nothing for me to erase on my
+    side, because I never received a copy.
   </p>
 
   <h2>Changes</h2>
